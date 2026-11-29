@@ -55,7 +55,7 @@ button:active{filter:brightness(.82);transform:scale(.98)}
 .show .big{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;text-transform:uppercase;font-size:clamp(44px,9vw,130px);line-height:1.1;overflow-wrap:anywhere;user-select:text}
 .show .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;height:88px}
 .show .row button{font-size:28px;font-weight:700}
-.panel{position:fixed;right:10px;top:10px;width:min(420px,calc(100vw - 20px));background:var(--bg);border:3px solid var(--line);border-radius:18px;padding:18px;display:none;z-index:6;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.panel{position:fixed;right:10px;top:10px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;width:min(420px,calc(100vw - 20px));background:var(--bg);border:3px solid var(--line);border-radius:18px;padding:18px;display:none;z-index:6;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .panel.on{display:block}
 .panel h2{margin:0 0 10px;font-size:22px}
 .panel p{margin:14px 0 6px;font-weight:700}
@@ -114,7 +114,7 @@ window.addEventListener("error",function(e){
 </div>
 
 <div class="panel" id="panel" role="dialog" aria-label="Setup">
-  <h2>Setup <small style="font-weight:400;opacity:.6;font-size:.55em">version 6</small></h2>
+  <h2>Setup <small style="font-weight:400;opacity:.6;font-size:.55em">version 9</small></h2>
   <p>Layout</p>
   <div class="seg" data-set="layout" style="grid-template-columns:1fr 1fr">
     <button data-v="blocks">Blocks (2 taps)</button>
@@ -125,6 +125,11 @@ window.addEventListener("error",function(e){
     <button data-v="speak">Say letter</button>
     <button data-v="beep">Beep</button>
     <button data-v="off">Silent</button>
+  </div>
+  <p>Say letters as</p>
+  <div class="seg" data-set="names" style="grid-template-columns:1fr 1fr">
+    <button data-v="letters">Letter names (bee, see)</button>
+    <button data-v="nato">NATO (Alpha, Bravo)</button>
   </div>
   <p>Voice speed</p>
   <div class="seg" data-set="rate">
@@ -138,6 +143,15 @@ window.addEventListener("error",function(e){
     <button data-v="500">0.5 s</button>
     <button data-v="900">0.9 s</button>
   </div>
+  <p>Voice</p>
+  <select id="voiceSel" aria-label="Voice" style="width:100%;min-height:52px;font-size:16px;border-radius:12px;background:var(--soft);color:var(--ink);border:0;padding:0 10px"></select>
+  <div class="note" style="margin-top:6px">For a more natural voice: iPad Settings &rarr; Accessibility &rarr; Spoken Content &rarr; Voices &rarr; English, then download an Enhanced or Premium voice. It appears here.</div>
+  <p>Letter A sounds like</p>
+  <div class="seg" data-set="a" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <button data-v="eigh">eigh</button><button data-v="ayy">ayy</button><button data-v="hey">hey</button><button data-v="A">A</button>
+  </div>
+  <p>Hear each letter</p>
+  <div class="seg" data-set="test" style="grid-template-columns:repeat(9,minmax(0,1fr))" id="testgrid"></div>
   <button class="done" data-act="settings">Done</button>
   <div class="note">Tip: in Safari, Share → Add to Home Screen opens this full screen.</div>
 </div>
@@ -149,12 +163,14 @@ const WORDS="the to and of a in i is for that you it on with this was be as are 
 const BLOCKS=[
   {k:[..."ABCDEF"],c:"#ffd43b"},{k:[..."GHIJKL"],c:"#74c0fc"},{k:[..."MNOPQR"],c:"#8ce99a"},
   {k:[..."STUVW"],c:"#ffa94d"},{k:["X","Y","Z","?",".","Space"],c:"#f783ac",mini:true}];
-const NAMES={A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",
+const A_OPTS={eigh:"eigh",ayy:"ayy",hey:"hey",A:"A"};
+const NAMES={A:"eigh",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"ell",M:"em",
   N:"en",O:"oh",P:"pee",Q:"queue",R:"are",S:"ess",T:"tea",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zee",
   "?":"question mark",".":"period",Space:"space"};
+const NATO={A:"Alpha",B:"Bravo",C:"Charlie",D:"Delta",E:"Echo",F:"Foxtrot",G:"Golf",H:"Hotel",I:"India",J:"Juliet",K:"Kilo",L:"Lima",M:"Mike",N:"November",O:"Oscar",P:"Papa",Q:"Quebec",R:"Romeo",S:"Sierra",T:"Tango",U:"Uniform",V:"Victor",W:"Whiskey",X:"X-ray",Y:"Yankee",Z:"Zulu"};
 const keyBtn=(ch,c)=>`<button class="key${ch.length>1?" w":""}" style="background:${c}" data-act="letter" data-ch="${ch}">${ch}</button>`;
 const START=["i","please","my","can"], NEXT=["need","want","the","to"];
-const DEF={layout:"blocks",sound:"speak",rate:"0.9",guard:"500"};
+const DEF={layout:"blocks",sound:"speak",rate:"0.9",guard:"500",a:"eigh",voice:"",names:"letters"};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("lb-settings")||"{}"))}catch(e){}
 let text="", view="blocks", open=-1, last=0, clearArmed=0, actx=null;
@@ -162,11 +178,27 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function save(){try{localStorage.setItem("lb-settings",JSON.stringify(S))}catch(e){}}
+let VOICES=[];
+function loadVoices(){
+  try{
+    VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    const q=v=>/premium/i.test(v.name)?0:/enhanced/i.test(v.name)?1:/^en[-_]US/i.test(v.lang)?2:3;
+    VOICES.sort((a,b)=>q(a)-q(b)||a.name.localeCompare(b.name));
+    const sel=$("voiceSel");if(!sel)return;
+    sel.innerHTML='<option value="">Automatic (best available)</option>'+VOICES.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+    sel.value=S.voice&&VOICES.some(v=>v.voiceURI===S.voice)?S.voice:"";
+  }catch(e){}
+}
+function pickVoice(){
+  if(!VOICES.length)return null;
+  return VOICES.find(v=>v.voiceURI===S.voice)||(VOICES[0]&&/premium|enhanced/i.test(VOICES[0].name)?VOICES[0]:null);
+}
 function say(t){
   try{
     if(!("speechSynthesis" in window)||!t.trim())return;
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=parseFloat(S.rate);
+    const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -179,8 +211,9 @@ function beep(){
     o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.16);
   }catch(e){}
 }
+function nameOf(ch){if(S.names==="nato"&&NATO[ch])return NATO[ch];return ch==="A"?(A_OPTS[S.a]||"eigh"):(NAMES[ch]||ch.toLowerCase())}
 function letterSound(ch){
-  if(S.sound==="speak")say(NAMES[ch]||ch.toLowerCase());
+  if(S.sound==="speak")say(nameOf(ch));
   else if(S.sound==="beep")beep();
 }
 const cur=()=>{const m=text.match(/[a-z']+$/);return m?m[0]:""};
@@ -263,7 +296,11 @@ function act(el){
 }
 
 let downEl=null,downAt=0;
-document.addEventListener("pointerdown",e=>{downEl=e.target.closest(".seg button,[data-act]");downAt=Date.now()});
+document.addEventListener("pointerdown",e=>{
+  const pn=$("panel");
+  if(pn.classList.contains("on")&&!e.target.closest("#panel")){
+    $("panel").classList.remove("on");downEl=null;e.preventDefault();return}
+  downEl=e.target.closest(".seg button,[data-act]");downAt=Date.now()});
 document.addEventListener("pointerup",()=>{
   const el=downEl;downEl=null;
   if(!el||Date.now()-downAt>2000)return;
@@ -276,14 +313,18 @@ document.addEventListener("click",e=>{
 });
 function handle(t){
   const seg=t.matches(".seg button")?t:null;
+  if(seg&&seg.parentElement.dataset.set==="test"){say(nameOf(seg.dataset.v));return}
   if(seg){S[seg.parentElement.dataset.set]=seg.dataset.v;save();renderPanel();view="blocks";renderBoard();
-    if(seg.parentElement.dataset.set==="rate")say("Testing voice speed");return}
+    if(seg.parentElement.dataset.set==="rate")say("Testing voice speed");if(/^(a|names)$/.test(seg.parentElement.dataset.set))say(nameOf(seg.parentElement.dataset.set==="names"?"B":"A"));return}
   const el=t;
   const now=Date.now();
   if(now-last<parseInt(S.guard,10))return;
   last=now;
   act(el);
 }
+$("testgrid").innerHTML="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c=>`<button data-v="${c}" style="min-height:44px">${c}</button>`).join("");
+$("voiceSel").addEventListener("change",e=>{S.voice=e.target.value;save();say("Hello, this is my voice")});
+try{loadVoices();speechSynthesis.addEventListener("voiceschanged",loadVoices)}catch(e){}
 render();
 })();
 </script>
