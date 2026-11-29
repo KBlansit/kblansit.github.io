@@ -38,13 +38,13 @@ button:focus-visible{outline:4px solid #1c7ed6;outline-offset:2px}
 .sugg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:clamp(52px,8.5vh,84px)}
 .sugg button{background:var(--bg);border:3px solid var(--line);font-weight:700;font-size:clamp(18px,2.8vw,32px);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
 .sugg button:empty{visibility:hidden}
-.board{display:grid;gap:10px;min-height:0}
+.board{display:grid;gap:6px;min-height:0}
 .blocks{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:2fr 2fr 1.35fr}
 .blocks .blk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;align-items:center;justify-items:center;gap:2px 0;padding:8px;color:#111418;font-weight:700;font-size:clamp(30px,min(7.6vw,11vh),110px);line-height:1.1}
 .blocks .blk.mini{grid-column:1/-1;grid-template-columns:repeat(6,minmax(0,1fr));font-size:clamp(28px,min(5.4vw,9vh),72px)}
 .blocks .blk .w{font-size:.5em}
-.zoom{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr)) auto;gap:18px}
-.zoom .key{border-radius:20px;color:#111418;font-weight:700;font-size:clamp(56px,min(14vw,24vh),190px);line-height:1;display:flex;align-items:center;justify-content:center}
+.zoom{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr)) auto;gap:6px}
+.zoom .key{border-radius:14px;color:#111418;font-weight:700;font-size:clamp(56px,min(14vw,24vh),190px);line-height:1;display:flex;align-items:center;justify-content:center}
 .key.w{font-size:clamp(26px,min(5vw,8vh),64px)!important}
 .zoom .back{grid-column:1/-1;min-height:64px;background:var(--soft);font-weight:700;font-size:clamp(20px,2.8vw,30px)}
 .all{grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -114,7 +114,7 @@ window.addEventListener("error",function(e){
 </div>
 
 <div class="panel" id="panel" role="dialog" aria-label="Setup">
-  <h2>Setup</h2>
+  <h2>Setup <small style="font-weight:400;opacity:.6;font-size:.55em">version 6</small></h2>
   <p>Layout</p>
   <div class="seg" data-set="layout" style="grid-template-columns:1fr 1fr">
     <button data-v="blocks">Blocks (2 taps)</button>
